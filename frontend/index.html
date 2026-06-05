@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bookstore ERP</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f2f5; color: #1a1a2e; }
+    :root {
+      --primary: #4361ee; --primary-dark: #3a0ca3; --success: #2ec4b6;
+      --warning: #ff9f1c; --danger: #e63946; --gray: #6c757d;
+      --bg: #f0f2f5; --card: #ffffff; --border: #e2e8f0;
+      --sidebar-w: 240px;
+    }
+    /* Layout */
+    .layout { display: flex; min-height: 100vh; }
+    .sidebar { width: var(--sidebar-w); background: #1a1a2e; color: #e2e8f0; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100vh; z-index: 100; }
+    .sidebar-brand { padding: 20px; font-size: 18px; font-weight: 700; color: #fff; border-bottom: 1px solid #2d2d4e; display: flex; align-items: center; gap: 10px; }
+    .sidebar-nav { flex: 1; overflow-y: auto; padding: 12px 0; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 11px 20px; cursor: pointer; font-size: 14px; color: #a0aec0; transition: all .15s; border-left: 3px solid transparent; }
+    .nav-item:hover { background: #2d2d4e; color: #fff; }
+    .nav-item.active { background: #2d2d4e; color: #fff; border-left-color: var(--primary); }
+    .nav-item .icon { width: 20px; text-align: center; font-size: 16px; }
+    .sidebar-footer { padding: 16px 20px; border-top: 1px solid #2d2d4e; font-size: 12px; color: #718096; }
+    .main { margin-left: var(--sidebar-w); flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: #fff; border-bottom: 1px solid var(--border); padding: 0 24px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+    .topbar-title { font-size: 18px; font-weight: 600; }
+    .topbar-user { display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+    .page { padding: 24px; flex: 1; }
+    /* Cards */
+    .card { background: var(--card); border-radius: 12px; border: 1px solid var(--border); }
+    .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .card-title { font-weight: 600; font-size: 15px; }
+    .card-body { padding: 20px; }
+    /* Stats */
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: var(--card); border-radius: 12px; padding: 20px; border: 1px solid var(--border); }
+    .stat-label { font-size: 12px; color: var(--gray); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+    .stat-value { font-size: 28px; font-weight: 700; }
+    .stat-sub { font-size: 12px; color: var(--gray); margin-top: 4px; }
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th { text-align: left; padding: 10px 14px; background: #f8fafc; color: var(--gray); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; border-bottom: 1px solid var(--border); }
+    td { padding: 12px 14px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+    /* Buttons */
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; border: none; cursor: pointer; transition: all .15s; text-decoration: none; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+    .btn-ghost { background: transparent; color: var(--gray); }
+    .btn-ghost:hover { background: #f1f5f9; }
+    /* Forms */
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: #374151; }
+    input, select, textarea { width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; outline: none; transition: border .15s; font-family: inherit; background: #fff; }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(67,97,238,.1); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .modal { background: #fff; border-radius: 16px; width: 100%; max-width: 600px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+    .modal-lg { max-width: 800px; }
+    .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .modal-title { font-size: 16px; font-weight: 600; }
+    .modal-body { padding: 24px; }
+    .modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+    /* Badges */
+    .badge { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .3px; }
+    .badge-success { background: #d1fae5; color: #065f46; }
+    .badge-warning { background: #fef3c7; color: #92400e; }
+    .badge-danger { background: #fee2e2; color: #991b1b; }
+    .badge-info { background: #dbeafe; color: #1e40af; }
+    .badge-gray { background: #f1f5f9; color: #475569; }
+    .badge-purple { background: #ede9fe; color: #6d28d9; }
+    /* Search bar */
+    .search-bar { position: relative; }
+    .search-bar input { padding-left: 36px; }
+    .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--gray); }
+    /* Alerts */
+    .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+    .alert-danger { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+    .alert-success { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+    /* Login */
+    .login-page { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); }
+    .login-card { background: #fff; border-radius: 20px; padding: 40px; width: 100%; max-width: 420px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+    .login-logo { text-align: center; margin-bottom: 32px; }
+    .login-logo h1 { font-size: 24px; font-weight: 700; color: var(--primary); }
+    .login-logo p { color: var(--gray); font-size: 14px; }
+    /* POS specific */
+    .pos-layout { display: grid; grid-template-columns: 1fr 380px; gap: 20px; }
+    .pos-items { }
+    .pos-cart { background: #fff; border-radius: 12px; border: 1px solid var(--border); display: flex; flex-direction: column; height: calc(100vh - 130px); }
+    .pos-cart-items { flex: 1; overflow-y: auto; padding: 16px; }
+    .pos-cart-footer { padding: 16px; border-top: 1px solid var(--border); }
+    .cart-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f1f5f9; }
+    .cart-item:last-child { border-bottom: none; }
+    .cart-item-info { flex: 1; min-width: 0; }
+    .cart-item-title { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cart-item-price { font-size: 12px; color: var(--gray); }
+    .qty-control { display: flex; align-items: center; gap: 6px; }
+    .qty-btn { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--border); background: #f8fafc; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+    .qty-btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .totals-row { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px; }
+    .totals-row.total { font-weight: 700; font-size: 18px; }
+    /* Tabs */
+    .tabs { display: flex; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
+    .tab { padding: 10px 20px; cursor: pointer; font-size: 14px; color: var(--gray); border-bottom: 2px solid transparent; margin-bottom: -2px; }
+    .tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+    /* Misc */
+    .flex { display: flex; }
+    .flex-center { display: flex; align-items: center; }
+    .gap-2 { gap: 8px; }
+    .gap-3 { gap: 12px; }
+    .mt-2 { margin-top: 8px; }
+    .mt-4 { margin-top: 16px; }
+    .mb-4 { margin-bottom: 16px; }
+    .text-right { text-align: right; }
+    .text-danger { color: var(--danger); }
+    .text-success { color: var(--success); }
+    .text-muted { color: var(--gray); font-size: 13px; }
+    .empty-state { text-align: center; padding: 48px 20px; color: var(--gray); }
+    .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+    canvas { max-height: 300px; }
+    .chip { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 20px; font-size: 12px; background: #f1f5f9; color: #475569; }
+    .divider { height: 1px; background: var(--border); margin: 16px 0; }
+    .stock-low { color: var(--danger); font-weight: 600; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ── API ───────────────────────────────────────────────────────────────────────
+const BASE = 'http://localhost:8000/api';
+
+async function api(method, path, body, token) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: res.statusText }));
+    throw new Error(err.detail || 'Request failed');
+  }
+  return res.json();
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const fmt = (n) => `₹${parseFloat(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-IN') : '—';
+
+function Badge({ status }) {
+  const map = {
+    completed: 'success', approved: 'success', received: 'success', silver: 'info', gold: 'warning', platinum: 'purple',
+    pending: 'warning', draft: 'gray', refunded: 'info', partial_refund: 'info',
+    rejected: 'danger', cancelled: 'danger', regular: 'gray',
+  };
+  return <span className={`badge badge-${map[status] || 'gray'}`}>{status}</span>;
+}
+
+function Modal({ title, onClose, children, large }) {
+  return (
+    <div className="modal-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+      <div className={`modal ${large ? 'modal-lg' : ''}`}>
+        <div className="modal-header">
+          <span className="modal-title">{title}</span>
+          <button className="btn btn-ghost btn-sm" onClick={onClose}>✕</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ── Login ─────────────────────────────────────────────────────────────────────
+function LoginPage({ onLogin }) {
+  const [form, setForm] = useState({ username: '', password: '' });
+  const [err, setErr] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  async function submit(e) {
+    e.preventDefault();
+    setLoading(true); setErr('');
+    try {
+      const fd = new FormData();
+      fd.append('username', form.username);
+      fd.append('password', form.password);
+      const res = await fetch(`${BASE}/auth/token`, { method: 'POST', body: fd });
+      if (!res.ok) throw new Error((await res.json()).detail);
+      const data = await res.json();
+      onLogin(data);
+    } catch (e) { setErr(e.message); }
+    setLoading(false);
+  }
+
+  return (
+    <div className="login-page">
+      <div className="login-card">
+        <div className="login-logo">
+          <h1>📚 Bookstore ERP</h1>
+          <p>Sign in to your account</p>
+        </div>
+        {err && <div className="alert alert-danger">{err}</div>}
+        <form onSubmit={submit}>
+          <div className="form-group">
+            <label>Username</label>
+            <input value={form.username} onChange={e => setForm(p => ({...p, username: e.target.value}))} required />
+          </div>
+          <div className="form-group">
+            <label>Password</label>
+            <input type="password" value={form.password} onChange={e => setForm(p => ({...p, password: e.target.value}))} required />
+          </div>
+          <button className="btn btn-primary" style={{width:'100%',justifyContent:'center'}} disabled={loading}>
+            {loading ? 'Signing in…' : 'Sign In'}
+          </button>
+        </form>
+        <p className="text-muted mt-4" style={{textAlign:'center'}}>Default: admin / admin123</p>
+      </div>
+    </div>
+  );
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+function Dashboard({ token }) {
+  const [data, setData] = useState(null);
+  const [chart, setChart] = useState([]);
+  const [topBooks, setTopBooks] = useState([]);
+  const chartRef = useRef(null);
+  const chartInstance = useRef(null);
+
+  useEffect(() => {
+    api('GET', '/reports/dashboard', null, token).then(setData);
+    api('GET', '/reports/sales-by-day?days=30', null, token).then(setChart);
+    api('GET', '/reports/top-books?limit=5', null, token).then(setTopBooks);
+  }, []);
+
+  useEffect(() => {
+    if (!chart.length || !chartRef.current) return;
+    if (chartInstance.current) chartInstance.current.destroy();
+    chartInstance.current = new Chart(chartRef.current, {
+      type: 'line',
+      data: {
+        labels: chart.map(r => r.date),
+        datasets: [{
+          label: 'Revenue',
+          data: chart.map(r => r.revenue),
+          borderColor: '#4361ee',
+          backgroundColor: 'rgba(67,97,238,.1)',
+          fill: true, tension: 0.4,
+        }]
+      },
+      options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+    });
+  }, [chart]);
+
+  if (!data) return <div className="page"><p>Loading…</p></div>;
+
+  const stats = [
+    { label: "Today's Revenue", value: fmt(data.today_revenue), sub: `${data.today_transactions} transactions`, color: '#4361ee' },
+    { label: "Month Revenue", value: fmt(data.month_revenue), sub: `${data.month_transactions} transactions`, color: '#2ec4b6' },
+    { label: "Total Customers", value: data.total_customers, sub: 'registered', color: '#ff9f1c' },
+    { label: "Low Stock Books", value: data.low_stock_books, sub: `of ${data.total_books} total`, color: data.low_stock_books > 0 ? '#e63946' : '#2ec4b6' },
+    { label: "Pending Returns", value: data.pending_returns, sub: 'awaiting approval', color: data.pending_returns > 0 ? '#ff9f1c' : '#2ec4b6' },
+    { label: "Pending POs", value: data.pending_purchase_orders, sub: 'awaiting approval', color: data.pending_purchase_orders > 0 ? '#ff9f1c' : '#2ec4b6' },
+  ];
+
+  return (
+    <div className="page">
+      <div className="stats-grid">
+        {stats.map(s => (
+          <div key={s.label} className="stat-card">
+            <div className="stat-label">{s.label}</div>
+            <div className="stat-value" style={{color: s.color}}>{s.value}</div>
+            <div className="stat-sub">{s.sub}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20}}>
+        <div className="card">
+          <div className="card-header"><span className="card-title">Revenue — Last 30 Days</span></div>
+          <div className="card-body"><canvas ref={chartRef} /></div>
+        </div>
+        <div className="card">
+          <div className="card-header"><span className="card-title">Top Selling Books</span></div>
+          <div className="card-body">
+            {topBooks.map((b, i) => (
+              <div key={i} style={{display:'flex',justifyContent:'space-between',padding:'8px 0',borderBottom:'1px solid #f1f5f9'}}>
+                <div>
+                  <div style={{fontWeight:500,fontSize:14}}>{b.title}</div>
+                  <div className="text-muted">{b.author}</div>
+                </div>
+                <div style={{textAlign:'right'}}>
+                  <div style={{fontWeight:600}}>{b.units_sold} units</div>
+                  <div className="text-muted">{fmt(b.revenue)}</div>
+                </div>
+              </div>
+            ))}
+            {!topBooks.length && <p className="text-muted">No sales yet</p>}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Books / Inventory ─────────────────────────────────────────────────────────
+function BooksPage({ token, role }) {
+  const [books, setBooks] = useState([]);
+  const [search, setSearch] = useState('');
+  const [lowStock, setLowStock] = useState(false);
+  const [modal, setModal] = useState(null); // null | 'add' | book
+  const [form, setForm] = useState({});
+  const [err, setErr] = useState('');
+  const canEdit = role !== 'cashier';
+
+  const load = useCallback(() => {
+    let q = `/books?limit=200`;
+    if (search) q += `&search=${encodeURIComponent(search)}`;
+    if (lowStock) q += `&low_stock=true`;
+    api('GET', q, null, token).then(setBooks);
+  }, [search, lowStock]);
+
+  useEffect(() => { load(); }, [load]);
+
+  async function save() {
+    setErr('');
+    try {
+      if (modal === 'add') await api('POST', '/books', form, token);
+      else await api('PUT', `/books/${modal.id}`, form, token);
+      setModal(null); load();
+    } catch(e) { setErr(e.message); }
+  }
+
+  function openEdit(b) {
+    setForm({ title: b.title, author: b.author, isbn: b.isbn, publisher: b.publisher, genre: b.genre,
+              selling_price: b.selling_price, cost_price: b.cost_price, stock_quantity: b.stock_quantity, reorder_level: b.reorder_level });
+    setModal(b);
+  }
+
+  return (
+    <div className="page">
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">📦 Inventory ({books.length})</span>
+          <div className="flex gap-2">
+            <label className="flex-center gap-2" style={{fontSize:13,cursor:'pointer'}}>
+              <input type="checkbox" checked={lowStock} onChange={e => setLowStock(e.target.checked)} /> Low stock only
+            </label>
+            <div className="search-bar">
+              <span className="search-icon">🔍</span>
+              <input placeholder="Search books…" value={search} onChange={e => setSearch(e.target.value)} style={{width:200}} />
+            </div>
+            {canEdit && <button className="btn btn-primary btn-sm" onClick={() => { setForm({}); setModal('add'); }}>+ Add Book</button>}
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead><tr>
+              <th>Title</th><th>Author</th><th>ISBN</th><th>Genre</th>
+              <th>Sell Price</th><th>Cost Price</th><th>Stock</th><th>Actions</th>
+            </tr></thead>
+            <tbody>
+              {books.map(b => (
+                <tr key={b.id}>
+                  <td><strong>{b.title}</strong></td>
+                  <td>{b.author}</td>
+                  <td><span className="chip">{b.isbn || '—'}</span></td>
+                  <td>{b.genre || '—'}</td>
+                  <td>{fmt(b.selling_price)}</td>
+                  <td>{b.cost_price ? fmt(b.cost_price) : '—'}</td>
+                  <td>
+                    <span className={b.stock_quantity <= b.reorder_level ? 'stock-low' : ''}>
+                      {b.stock_quantity} {b.stock_quantity <= b.reorder_level && '⚠️'}
+                    </span>
+                  </td>
+                  <td>
+                    {canEdit && <button className="btn btn-outline btn-sm" onClick={() => openEdit(b)}>Edit</button>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!books.length && <div className="empty-state"><div className="icon">📚</div><p>No books found</p></div>}
+        </div>
+      </div>
+
+      {modal && (
+        <Modal title={modal === 'add' ? 'Add Book' : 'Edit Book'} onClose={() => setModal(null)}>
+          <div className="modal-body">
+            {err && <div className="alert alert-danger">{err}</div>}
+            <div className="form-row">
+              <div className="form-group"><label>Title *</label><input value={form.title||''} onChange={e => setForm(p=>({...p,title:e.target.value}))} /></div>
+              <div className="form-group"><label>Author</label><input value={form.author||''} onChange={e => setForm(p=>({...p,author:e.target.value}))} /></div>
+            </div>
+            <div className="form-row">
+              <div className="form-group"><label>ISBN</label><input value={form.isbn||''} onChange={e => setForm(p=>({...p,isbn:e.target.value}))} /></div>
+              <div className="form-group"><label>Genre</label><input value={form.genre||''} onChange={e => setForm(p=>({...p,genre:e.target.value}))} /></div>
+            </div>
+            <div className="form-group"><label>Publisher</label><input value={form.publisher||''} onChange={e => setForm(p=>({...p,publisher:e.target.value}))} /></div>
+            <div className="form-row-3">
+              <div className="form-group"><label>Selling Price *</label><input type="number" step="0.01" value={form.selling_price||''} onChange={e => setForm(p=>({...p,selling_price:e.target.value}))} /></div>
+              <div className="form-group"><label>Cost Price</label><input type="number" step="0.01" value={form.cost_price||''} onChange={e => setForm(p=>({...p,cost_price:e.target.value}))} /></div>
+              <div className="form-group"><label>Stock Qty</label><input type="number" value={form.stock_quantity||0} onChange={e => setForm(p=>({...p,stock_quantity:parseInt(e.target.value)}))}/></div>
+            </div>
+            <div className="form-group"><label>Reorder Level</label><input type="number" value={form.reorder_level||5} onChange={e => setForm(p=>({...p,reorder_level:parseInt(e.target.value)}))}/></div>
+          </div>
+          <div className="modal-footer">
+            <button className="btn btn-ghost" onClick={() => setModal(null)}>Cancel</button>
+            <button className="btn btn-primary" onClick={save}>Save</button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ── POS / Billing ─────────────────────────────────────────────────────────────
+function BillingPage({ token }) {
+  const [books, setBooks] = useState([]);
+  const [cart, setCart] = useState([]);
+  const [search, setSearch] = useState('');
+  const [customers, setCustomers] = useState([]);
+  const [form, setForm] = useState({ customer_id: '', payment_method: 'cash', discount_amount: 0, loyalty_points_redeemed: 0 });
+  const [err, setErr] = useState('');
+  const [receipt, setReceipt] = useState(null);
+
+  useEffect(() => {
+    api('GET', '/books?limit=200', null, token).then(setBooks);
+    api('GET', '/customers?limit=200', null, token).then(setCustomers);
+  }, []);
+
+  const filtered = books.filter(b => b.stock_quantity > 0 && (!search || b.title.toLowerCase().includes(search.toLowerCase()) || (b.isbn||'').includes(search)));
+
+  function addToCart(book) {
+    setCart(prev => {
+      const existing = prev.find(i => i.book_id === book.id);
+      if (existing) {
+        if (existing.quantity >= book.stock_quantity) return prev;
+        return prev.map(i => i.book_id === book.id ? {...i, quantity: i.quantity + 1} : i);
+      }
+      return [...prev, { book_id: book.id, book, quantity: 1, discount_pct: 0 }];
+    });
+  }
+
+  function removeFromCart(book_id) { setCart(prev => prev.filter(i => i.book_id !== book_id)); }
+
+  function updateQty(book_id, qty) {
+    if (qty < 1) { removeFromCart(book_id); return; }
+    const book = books.find(b => b.id === book_id);
+    if (qty > book.stock_quantity) return;
+    setCart(prev => prev.map(i => i.book_id === book_id ? {...i, quantity: qty} : i));
+  }
+
+  const subtotal = cart.reduce((s, i) => s + i.book.selling_price * (1 - i.discount_pct / 100) * i.quantity, 0);
+  const tax = subtotal * 0.05;
+  const total = Math.max(subtotal - parseFloat(form.discount_amount || 0) - parseFloat(form.loyalty_points_redeemed || 0) + tax, 0);
+
+  const selectedCustomer = customers.find(c => c.id === parseInt(form.customer_id));
+
+  async function checkout() {
+    if (!cart.length) return;
+    setErr('');
+    try {
+      const payload = {
+        customer_id: form.customer_id ? parseInt(form.customer_id) : null,
+        payment_method: form.payment_method,
+        discount_amount: parseFloat(form.discount_amount || 0),
+        loyalty_points_redeemed: parseInt(form.loyalty_points_redeemed || 0),
+        items: cart.map(i => ({ book_id: i.book_id, quantity: i.quantity, discount_pct: i.discount_pct })),
+      };
+      const sale = await api('POST', '/sales', payload, token);
+      setReceipt(sale);
+      setCart([]);
+      setForm({ customer_id: '', payment_method: 'cash', discount_amount: 0, loyalty_points_redeemed: 0 });
+      api('GET', '/books?limit=200', null, token).then(setBooks);
+    } catch(e) { setErr(e.message); }
+  }
+
+  return (
+    <div className="page">
+      {err && <div className="alert alert-danger">{err}</div>}
+      <div className="pos-layout">
+        <div className="pos-items">
+          <div className="card">
+            <div className="card-header">
+              <span className="card-title">🛒 Point of Sale</span>
+              <div className="search-bar">
+                <span className="search-icon">🔍</span>
+                <input placeholder="Search by title or ISBN…" value={search} onChange={e => setSearch(e.target.value)} style={{width:250}} />
+              </div>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(180px,1fr))',gap:12,padding:16,maxHeight:'calc(100vh - 240px)',overflowY:'auto'}}>
+              {filtered.map(b => (
+                <div key={b.id} onClick={() => addToCart(b)} style={{border:'1px solid var(--border)',borderRadius:10,padding:12,cursor:'pointer',transition:'all .15s'}}
+                     onMouseEnter={e => e.currentTarget.style.borderColor='var(--primary)'}
+                     onMouseLeave={e => e.currentTarget.style.borderColor='var(--border)'}>
+                  <div style={{fontSize:13,fontWeight:600,marginBottom:4,lineHeight:1.3}}>{b.title}</div>
+                  <div style={{fontSize:12,color:'var(--gray)',marginBottom:8}}>{b.author}</div>
+                  <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                    <span style={{fontWeight:700,color:'var(--primary)'}}>{fmt(b.selling_price)}</span>
+                    <span style={{fontSize:11,color:b.stock_quantity<=5?'var(--danger)':'var(--gray)'}}>Stock: {b.stock_quantity}</span>
+                  </div>
+                </div>
+              ))}
+              {!filtered.length && <div style={{gridColumn:'1/-1'}} className="empty-state"><div className="icon">📚</div><p>No books found</p></div>}
+            </div>
+          </div>
+        </div>
+
+        <div className="pos-cart">
+          <div className="card-header"><span className="card-title">Cart ({cart.length} items)</span></div>
+          <div className="pos-cart-items">
+            {cart.map(item => (
+              <div key={item.book_id} className="cart-item">
+                <div className="cart-item-info">
+                  <div className="cart-item-title">{item.book.title}</div>
+                  <div className="cart-item-price">{fmt(item.book.selling_price)} each</div>
+                </div>
+                <div className="qty-control">
+                  <button className="qty-btn" onClick={() => updateQty(item.book_id, item.quantity - 1)}>−</button>
+                  <span style={{fontSize:14,fontWeight:600,minWidth:24,textAlign:'center'}}>{item.quantity}</span>
+                  <button className="qty-btn" onClick={() => updateQty(item.book_id, item.quantity + 1)}>+</button>
+                </div>
+                <div style={{minWidth:60,textAlign:'right'}}>
+                  <div style={{fontSize:14,fontWeight:600}}>{fmt(item.book.selling_price * item.quantity)}</div>
+                  <button onClick={() => removeFromCart(item.book_id)} style={{fontSize:11,color:'var(--danger)',background:'none',border:'none',cursor:'pointer'}}>remove</button>
+                </div>
+              </div>
+            ))}
+            {!cart.length && <div className="empty-state" style={{padding:32}}><div className="icon">🛒</div><p>Add books to cart</p></div>}
+          </div>
+          <div className="pos-cart-footer">
+            <div className="form-group">
+              <label>Customer</label>
+              <select value={form.customer_id} onChange={e => setForm(p=>({...p, customer_id:e.target.value}))}>
+                <option value="">Walk-in Customer</option>
+                {customers.map(c => <option key={c.id} value={c.id}>{c.name} ({c.loyalty_points} pts)</option>)}
+              </select>
+            </div>
+            {selectedCustomer && (
+              <div className="form-group">
+                <label>Redeem Loyalty Points (max: {selectedCustomer.loyalty_points})</label>
+                <input type="number" min="0" max={selectedCustomer.loyalty_points}
+                       value={form.loyalty_points_redeemed}
+                       onChange={e => setForm(p=>({...p, loyalty_points_redeemed:e.target.value}))} />
+              </div>
+            )}
+            <div className="form-row">
+              <div className="form-group">
+                <label>Discount (₹)</label>
+                <input type="number" min="0" value={form.discount_amount} onChange={e => setForm(p=>({...p,discount_amount:e.target.value}))} />
+              </div>
+              <div className="form-group">
+                <label>Payment</label>
+                <select value={form.payment_method} onChange={e => setForm(p=>({...p,payment_method:e.target.value}))}>
+                  <option value="cash">Cash</option>
+                  <option value="card">Card</option>
+                  <option value="upi">UPI</option>
+                  <option value="bank_transfer">Bank Transfer</option>
+                </select>
+              </div>
+            </div>
+            <div className="divider" />
+            <div className="totals-row"><span>Subtotal</span><span>{fmt(subtotal)}</span></div>
+            <div className="totals-row"><span>Discount</span><span>- {fmt(form.discount_amount || 0)}</span></div>
+            <div className="totals-row"><span>Tax (5%)</span><span>{fmt(tax)}</span></div>
+            <div className="totals-row total"><span>Total</span><span style={{color:'var(--primary)'}}>{fmt(total)}</span></div>
+            <button className="btn btn-primary" style={{width:'100%',justifyContent:'center',marginTop:12,padding:'12px'}}
+                    onClick={checkout} disabled={!cart.length}>
+              ✅ Complete Sale
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {receipt && (
+        <Modal title="Sale Complete! 🎉" onClose={() => setReceipt(null)}>
+          <div className="modal-body">
+            <div style={{textAlign:'center',marginBottom:16}}>
+              <div style={{fontSize:24,fontWeight:700,color:'var(--success)'}}>{fmt(receipt.total_amount)}</div>
+              <div className="text-muted">Invoice: {receipt.invoice_number}</div>
+              {receipt.loyalty_points_earned > 0 && <div className="text-muted mt-2">🎁 {receipt.loyalty_points_earned} loyalty points earned</div>}
+            </div>
+            <table><thead><tr><th>Book</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead>
+              <tbody>
+                {receipt.items.map(i => (
+                  <tr key={i.id}><td>{i.book?.title}</td><td>{i.quantity}</td><td>{fmt(i.unit_price)}</td><td>{fmt(i.subtotal)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="modal-footer">
+            <button className="btn btn-primary" onClick={() => setReceipt(null)}>New Sale</button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ── Sales History ─────────────────────────────────────────────────────────────
+function SalesPage({ token }) {
+  const [sales, setSales] = useState([]);
+  const [selected, setSelected] = useState(null);
+
+  useEffect(() => { api('GET', '/sales?limit=100', null, token).then(setSales); }, []);
+
+  return (
+    <div className="page">
+      <div className="card">
+        <div className="card-header"><span className="card-title">🧾 Sales History</span></div>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              {sales.map(s => (
+                <tr key={s.id}>
+                  <td><strong>{s.invoice_number}</strong></td>
+                  <td>{s.customer?.name || 'Walk-in'}</td>
+                  <td>{fmtDate(s.created_at)}</td>
+                  <td>{s.items?.length || 0}</td>
+                  <td><strong>{fmt(s.total_amount)}</strong></td>
+                  <td><span className="chip">{s.payment_method}</span></td>
+                  <td><Badge status={s.status} /></td>
+                  <td><button className="btn btn-outline btn-sm" onClick={() => setSelected(s)}>View</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!sales.length && <div className="empty-state"><div className="icon">🧾</div><p>No sales yet</p></div>}
+        </div>
+      </div>
+
+      {selected && (
+        <Modal title={`Invoice: ${selected.invoice_number}`} onClose={() => setSelected(null)}>
+          <div className="modal-body">
+            <div className="form-row">
+              <div><span className="text-muted">Date:</span> {fmtDate(selected.created_at)}</div>
+              <div><span className="text-muted">Status:</span> <Badge status={selected.status} /></div>
+            </div>
+            <div className="divider" />
+            <table><thead><tr><th>Book</th><th>Qty</th><th>Unit Price</th><th>Subtotal</th></tr></thead>
+              <tbody>{selected.items.map(i => <tr key={i.id}><td>{i.book?.title}</td><td>{i.quantity}</td><td>{fmt(i.unit_price)}</td><td>{fmt(i.subtotal)}</td></tr>)}</tbody>
+            </table>
+            <div className="divider" />
+            <div className="totals-row"><span>Subtotal</span><span>{fmt(selected.subtotal)}</span></div>
+            <div className="totals-row"><span>Discount</span><span>- {fmt(selected.discount_amount)}</span></div>
+            <div className="totals-row"><span>Tax</span><span>{fmt(selected.tax_amount)}</span></div>
+            <div className="totals-row total"><span>Total</span><span>{fmt(selected.total_amount)}</span></div>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ── Customers ─────────────────────────────────────────────────────────────────
+function CustomersPage({ token }) {
+  const [customers, setCustomers] = useState([]);
+  const [modal, setModal] = useState(null);
+  const [form, setForm] = useState({});
+  const [err, setErr] = useState('');
+  const [search, setSearch] = useState('');
+
+  const load = () => {
+    let q = '/customers?limit=200';
+    if (search) q += `&search=${encodeURIComponent(search)}`;
+    api('GET', q, null, token).then(setCustomers);
+  };
+  useEffect(load, [search]);
+
+  async function save() {
+    setErr('');
+    try {
+      if (!form.id) await api('POST', '/customers', form, token);
+      else await api('PUT', `/customers/${form.id}`, form, token);
+      setModal(null); load();
+    } catch(e) { setErr(e.message); }
+  }
+
+  return (
+    <div className="page">
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">👥 Customers ({customers.length})</span>
+          <div className="flex gap-2">
+            <div className="search-bar">
+              <span className="search-icon">🔍</span>
+              <input placeholder="Search…" value={search} onChange={e => setSearch(e.target.value)} style={{width:200}} />
+            </div>
+            <button className="btn btn-primary btn-sm" onClick={() => { setForm({}); setModal(true); }}>+ Add Customer</button>
+          </div>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Membership</th><th>Loyalty Pts</th><th>Actions</th></tr></thead>
+            <tbody>
+              {customers.map(c => (
+                <tr key={c.id}>
+                  <td><strong>{c.name}</strong></td>
+                  <td>{c.email || '—'}</td>
+                  <td>{c.phone || '—'}</td>
+                  <td><Badge status={c.membership_type} /></td>
+                  <td><strong>{c.loyalty_points}</strong></td>
+                  <td><button className="btn btn-outline btn-sm" onClick={() => { setForm({...c}); setModal(true); }}>Edit</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!customers.length && <div className="empty-state"><div className="icon">👥</div><p>No customers found</p></div>}
+        </div>
+      </div>
+
+      {modal && (
+        <Modal title={form.id ? 'Edit Customer' : 'Add Customer'} onClose={() => setModal(null)}>
+          <div className="modal-body">
+            {err && <div className="alert alert-danger">{err}</div>}
+            <div className="form-row">
+              <div className="form-group"><label>Name *</label><input value={form.name||''} onChange={e => setForm(p=>({...p,name:e.target.value}))} /></div>
+              <div className="form-group"><label>Email</label><input value={form.email||''} onChange={e => setForm(p=>({...p,email:e.target.value}))} /></div>
+            </div>
+            <div className="form-row">
+              <div className="form-group"><label>Phone</label><input value={form.phone||''} onChange={e => setForm(p=>({...p,phone:e.target.value}))} /></div>
+              <div className="form-group"><label>Membership</label>
+                <select value={form.membership_type||'regular'} onChange={e => setForm(p=>({...p,membership_type:e.target.value}))}>
+                  <option value="regular">Regular</option><option value="silver">Silver</option>
+                  <option value="gold">Gold</option><option value="platinum">Platinum</option>
+                </select>
+              </div>
+            </div>
+            <div className="form-group"><label>Address</label><textarea rows="2" value={form.address||''} onChange={e => setForm(p=>({...p,address:e.target.value}))} /></div>
+          </div>
+          <div className="modal-footer">
+            <button className="btn btn-ghost" onClick={() => setModal(null)}>Cancel</button>
+            <button className="btn btn-primary" onClick={save}>Save</button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ── Vendors ───────────────────────────────────────────────────────────────────
+function VendorsPage({ token, role }) {
+  const [vendors, setVendors] = useState([]);
+  const [modal, setModal] = useState(null);
+  const [form, setForm] = useState({});
+  const [err, setErr] = useState('');
+  const canEdit = role !== 'cashier';
+
+  const load = () => api('GET', '/vendors', null, token).then(setVendors);
+  useEffect(load, []);
+
+  async function save() {
+    setErr('');
+    try {
+      if (!form.id) await api('POST', '/vendors', form, token);
+      else await api('PUT', `/vendors/${form.id}`, form, token);
+      setModal(null); load();
+    } catch(e) { setErr(e.message); }
+  }
+
+  return (
+    <div className="page">
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">🏭 Vendors ({vendors.length})</span>
+          {canEdit && <button className="btn btn-primary btn-sm" onClick={() => { setForm({}); setModal(true); }}>+ Add Vendor</button>}
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Name</th><th>Contact Person</th><th>Email</th><th>Phone</th><th>GST</th><th>Actions</th></tr></thead>
+            <tbody>
+              {vendors.map(v => (
+                <tr key={v.id}>
+                  <td><strong>{v.name}</strong></td>
+                  <td>{v.contact_person || '—'}</td>
+                  <td>{v.email || '—'}</td>
+                  <td>{v.phone || '—'}</td>
+                  <td><span className="chip">{v.gst_number || '—'}</span></td>
+                  <td>{canEdit && <button className="btn btn-outline btn-sm" onClick={() => { setForm({...v}); setModal(true); }}>Edit</button>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!vendors.length && <div className="empty-state"><div className="icon">🏭</div><p>No vendors yet</p></div>}
+        </div>
+      </div>
+
+      {modal && (
+        <Modal title={form.id ? 'Edit Vendor' : 'Add Vendor'} onClose={() => setModal(null)}>
+          <div className="modal-body">
+            {err && <div className="alert alert-danger">{err}</div>}
+            <div className="form-row">
+              <div className="form-group"><label>Vendor Name *</label><input value={form.name||''} onChange={e => setForm(p=>({...p,name:e.target.value}))} /></div>
+              <div className="form-group"><label>Contact Person</label><input value={form.contact_person||''} onChange={e => setForm(p=>({...p,contact_person:e.target.value}))} /></div>
+            </div>
+            <div className="form-row">
+              <div className="form-group"><label>Email</label><input value={form.email||''} onChange={e => setForm(p=>({...p,email:e.target.value}))} /></div>
+              <div className="form-group"><label>Phone</label><input value={form.phone||''} onChange={e => setForm(p=>({...p,phone:e.target.value}))} /></div>
+            </div>
+            <div className="form-row">
+              <div className="form-group"><label>GST Number</label><input value={form.gst_number||''} onChange={e => setForm(p=>({...p,gst_number:e.target.value}))} /></div>
+            </div>
+            <div className="form-group"><label>Address</label><textarea rows="2" value={form.address||''} onChange={e => setForm(p=>({...p,address:e.target.value}))} /></div>
+          </div>
+          <div className="modal-footer">
+            <button className="btn btn-ghost" onClick={() => setModal(null)}>Cancel</button>
+            <button className="btn btn-primary" onClick={save}>Save</button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ── Purchase Orders ───────────────────────────────────────────────────────────
+function PurchaseOrdersPage({ token, role }) {
+  const [pos, setPos] = useState([]);
+  const [vendors, setVendors] = useState([]);
+  const [books, setBooks] = useState([]);
+  const [modal, setModal] = useState(null);
+  const [viewPO, setViewPO] = useState(null);
+  const [form, setForm] = useState({ vendor_id: '', notes: '', items: [] });
+  const [err, setErr] = useState('');
+  const canApprove = role === 'admin' || role === 'manager';
+
+  const load = () => api('GET', '/purchase-orders', null, token).then(setPos);
+  useEffect(() => {
+    load();
+    api('GET', '/vendors', null, token).then(setVendors);
+    api('GET', '/books?limit=200', null, token).then(setBooks);
+  }, []);
+
+  function addItem() { setForm(p => ({...p, items: [...p.items, { book_id: '', quantity: 1, unit_cost: '' }]})); }
+  function updateItem(i, field, val) {
+    setForm(p => ({ ...p, items: p.items.map((it, idx) => idx === i ? {...it, [field]: val} : it) }));
+  }
+  function removeItem(i) { setForm(p => ({...p, items: p.items.filter((_, idx) => idx !== i)})); }
+
+  async function createPO() {
+    setErr('');
+    try {
+      const payload = { vendor_id: parseInt(form.vendor_id), notes: form.notes,
+        items: form.items.map(i => ({ book_id: parseInt(i.book_id), quantity: parseInt(i.quantity), unit_cost: parseFloat(i.unit_cost) }))
+      };
+      await api('POST', '/purchase-orders', payload, token);
+      setModal(null); load();
+    } catch(e) { setErr(e.message); }
+  }
+
+  async function action(po_id, act) {
+    try { await api('POST', `/purchase-orders/${po_id}/${act}`, null, token); load(); setViewPO(null); }
+    catch(e) { alert(e.message); }
+  }
+
+  const poTotal = form.items.reduce((s, i) => s + (parseFloat(i.unit_cost)||0) * (parseInt(i.quantity)||0), 0);
+
+  return (
+    <div className="page">
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">📋 Purchase Orders ({pos.length})</span>
+          <button className="btn btn-primary btn-sm" onClick={() => { setForm({vendor_id:'',notes:'',items:[]}); setModal(true); }}>+ New PO</button>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>PO Number</th><th>Vendor</th><th>Items</th><th>Total</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+            <tbody>
+              {pos.map(po => (
+                <tr key={po.id}>
+                  <td><strong>{po.po_number}</strong></td>
+                  <td>{po.vendor?.name}</td>
+                  <td>{po.items?.length || 0}</td>
+                  <td><strong>{fmt(po.total_amount)}</strong></td>
+                  <td><Badge status={po.status} /></td>
+                  <td>{fmtDate(po.created_at)}</td>
+                  <td>
+                    <div className="flex gap-2">
+                      <button className="btn btn-outline btn-sm" onClick={() => setViewPO(po)}>View</button>
+                      {po.status === 'draft' && <button className="btn btn-warning btn-sm" onClick={() => action(po.id, 'submit')}>Submit</button>}
+                      {po.status === 'pending' && canApprove && <button className="btn btn-success btn-sm" onClick={() => action(po.id, 'approve')}>Approve</button>}
+                      {po.status === 'approved' && canApprove && <button className="btn btn-primary btn-sm" onClick={() => action(po.id, 'receive')}>Receive</button>}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!pos.length && <div className="empty-state"><div className="icon">📋</div><p>No purchase orders yet</p></div>}
+        </div>
+      </div>
+
+      {modal && (
+        <Modal title="New Purchase Order" onClose={() => setModal(null)} large>
+          <div className="modal-body">
+            {err && <div className="alert alert-danger">{err}</div>}
+            <div className="form-row">
+              <div className="form-group">
+                <label>Vendor *</label>
+                <select value={form.vendor_id} onChange={e => setForm(p=>({...p,vendor_id:e.target.value}))}>
+                  <option value="">Select vendor…</option>
+                  {vendors.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}
+                </select>
+              </div>
+              <div className="form-group"><label>Notes</label><input value={form.notes} onChange={e => setForm(p=>({...p,notes:e.target.value}))} /></div>
+            </div>
+            <div className="divider" />
+            <div className="flex-center" style={{justifyContent:'space-between',marginBottom:12}}>
+              <strong>Order Items</strong>
+              <button className="btn btn-outline btn-sm" onClick={addItem}>+ Add Item</button>
+            </div>
+            {form.items.map((item, i) => (
+              <div key={i} className="form-row-3" style={{alignItems:'end',marginBottom:8}}>
+                <div className="form-group" style={{marginBottom:0}}>
+                  <label>Book</label>
+                  <select value={item.book_id} onChange={e => updateItem(i,'book_id',e.target.value)}>
+                    <option value="">Select…</option>
+                    {books.map(b => <option key={b.id} value={b.id}>{b.title}</option>)}
+                  </select>
+                </div>
+                <div className="form-group" style={{marginBottom:0}}>
+                  <label>Quantity</label>
+                  <input type="number" min="1" value={item.quantity} onChange={e => updateItem(i,'quantity',e.target.value)} />
+                </div>
+                <div className="flex gap-2" style={{alignItems:'end'}}>
+                  <div className="form-group" style={{marginBottom:0,flex:1}}>
+                    <label>Unit Cost</label>
+                    <input type="number" step="0.01" value={item.unit_cost} onChange={e => updateItem(i,'unit_cost',e.target.value)} />
+                  </div>
+                  <button className="btn btn-danger btn-sm" style={{marginBottom:0}} onClick={() => removeItem(i)}>✕</button>
+                </div>
+              </div>
+            ))}
+            {!form.items.length && <p className="text-muted">Add items to this purchase order</p>}
+            <div className="divider" />
+            <div className="totals-row total"><span>PO Total</span><span>{fmt(poTotal)}</span></div>
+          </div>
+          <div className="modal-footer">
+            <button className="btn btn-ghost" onClick={() => setModal(null)}>Cancel</button>
+            <button className="btn btn-primary" onClick={createPO}>Create PO</button>
+          </div>
+        </Modal>
+      )}
+
+      {viewPO && (
+        <Modal title={`PO: ${viewPO.po_number}`} onClose={() => setViewPO(null)} large>
+          <div className="modal-body">
+            <div className="form-row">
+              <div><span className="text-muted">Vendor:</span> <strong>{viewPO.vendor?.name}</strong></div>
+              <div><span className="text-muted">Status:</span> <Badge status={viewPO.status} /></div>
+            </div>
+            <div className="divider" />
+            <table><thead><tr><th>Book</th><th>Qty</th><th>Unit Cost</th><th>Subtotal</th><th>Received</th></tr></thead>
+              <tbody>{viewPO.items?.map(i => (
+                <tr key={i.id}><td>{i.book?.title}</td><td>{i.quantity}</td><td>{fmt(i.unit_cost)}</td><td>{fmt(i.subtotal)}</td><td>{i.received_quantity}</td></tr>
+              ))}</tbody>
+            </table>
+            <div className="divider" />
+            <div className="totals-row total"><span>Total</span><span>{fmt(viewPO.total_amount)}</span></div>
+            {viewPO.notes && <p className="text-muted mt-2">Notes: {viewPO.notes}</p>}
+          </div>
+          <div className="modal-footer">
+            {viewPO.status === 'draft' && <button className="btn btn-warning" onClick={() => action(viewPO.id, 'submit')}>Submit for Approval</button>}
+            {viewPO.status === 'pending' && canApprove && <button className="btn btn-success" onClick={() => action(viewPO.id, 'approve')}>Approve</button>}
+            {viewPO.status === 'approved' && canApprove && <button className="btn btn-primary" onClick={() => action(viewPO.id, 'receive')}>Mark Received</button>}
+            {!['received','cancelled'].includes(viewPO.status) && canApprove && <button className="btn btn-danger" onClick={() => action(viewPO.id, 'cancel')}>Cancel PO</button>}
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ── Returns ───────────────────────────────────────────────────────────────────
+function ReturnsPage({ token, role }) {
+  const [returns, setReturns] = useState([]);
+  const [modal, setModal] = useState(null);
+  const [viewRet, setViewRet] = useState(null);
+  const [form, setForm] = useState({ sale_id: '', reason: '', items: [] });
+  const [saleData, setSaleData] = useState(null);
+  const [err, setErr] = useState('');
+  const canApprove = role === 'admin' || role === 'manager';
+
+  const load = () => api('GET', '/returns', null, token).then(setReturns);
+  useEffect(load, []);
+
+  async function lookupSale() {
+    if (!form.sale_id) return;
+    try {
+      const sale = await api('GET', `/sales/${form.sale_id}`, null, token);
+      setSaleData(sale);
+      setForm(p => ({...p, items: sale.items.map(i => ({ book_id: i.book_id, quantity: i.quantity, title: i.book?.title, max: i.quantity }))}));
+    } catch(e) { alert('Sale not found'); }
+  }
+
+  async function createReturn() {
+    setErr('');
+    try {
+      const payload = { sale_id: parseInt(form.sale_id), reason: form.reason,
+        items: form.items.filter(i => i.quantity > 0).map(i => ({ book_id: i.book_id, quantity: parseInt(i.quantity) }))
+      };
+      await api('POST', '/returns', payload, token);
+      setModal(null); load();
+    } catch(e) { setErr(e.message); }
+  }
+
+  async function processReturn(ret_id, status) {
+    const refund_method = status === 'approved' ? prompt('Refund method (cash/card/upi):') || 'cash' : undefined;
+    try {
+      await api('POST', `/returns/${ret_id}/process`, { status, refund_method }, token);
+      load(); setViewRet(null);
+    } catch(e) { alert(e.message); }
+  }
+
+  return (
+    <div className="page">
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">↩️ Returns ({returns.length})</span>
+          <button className="btn btn-primary btn-sm" onClick={() => { setForm({sale_id:'',reason:'',items:[]}); setSaleData(null); setModal(true); }}>+ New Return</button>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Return #</th><th>Invoice</th><th>Customer</th><th>Reason</th><th>Refund</th><th>Status</th><th>Date</th><th></th></tr></thead>
+            <tbody>
+              {returns.map(r => (
+                <tr key={r.id}>
+                  <td><strong>{r.return_number}</strong></td>
+                  <td>#{r.sale_id}</td>
+                  <td>{r.customer?.name || '—'}</td>
+                  <td style={{maxWidth:150,overflow:'hidden',textOverflow:'ellipsis'}}>{r.reason || '—'}</td>
+                  <td><strong>{fmt(r.refund_amount)}</strong></td>
+                  <td><Badge status={r.status} /></td>
+                  <td>{fmtDate(r.created_at)}</td>
+                  <td>
+                    <div className="flex gap-2">
+                      <button className="btn btn-outline btn-sm" onClick={() => setViewRet(r)}>View</button>
+                      {r.status === 'pending' && canApprove && (
+                        <>
+                          <button className="btn btn-success btn-sm" onClick={() => processReturn(r.id, 'approved')}>Approve</button>
+                          <button className="btn btn-danger btn-sm" onClick={() => processReturn(r.id, 'rejected')}>Reject</button>
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!returns.length && <div className="empty-state"><div className="icon">↩️</div><p>No returns yet</p></div>}
+        </div>
+      </div>
+
+      {modal && (
+        <Modal title="New Return Request" onClose={() => setModal(null)} large>
+          <div className="modal-body">
+            {err && <div className="alert alert-danger">{err}</div>}
+            <div className="flex gap-2" style={{marginBottom:16}}>
+              <div className="form-group" style={{flex:1,marginBottom:0}}>
+                <label>Invoice / Sale ID</label>
+                <input type="number" value={form.sale_id} onChange={e => setForm(p=>({...p,sale_id:e.target.value}))} placeholder="e.g. 42" />
+              </div>
+              <button className="btn btn-outline" style={{alignSelf:'flex-end'}} onClick={lookupSale}>Lookup</button>
+            </div>
+            {saleData && (
+              <>
+                <div className="alert alert-success">Found sale: {saleData.invoice_number} — {fmt(saleData.total_amount)}</div>
+                <div className="form-group"><label>Return Reason</label><textarea rows="2" value={form.reason} onChange={e => setForm(p=>({...p,reason:e.target.value}))} /></div>
+                <strong>Select items to return:</strong>
+                {form.items.map((item, i) => (
+                  <div key={i} className="flex-center gap-3 mt-2">
+                    <span style={{flex:1}}>{item.title}</span>
+                    <label style={{marginBottom:0}}>Qty (max {item.max}):</label>
+                    <input type="number" min="0" max={item.max} value={item.quantity}
+                           onChange={e => setForm(p => ({...p, items: p.items.map((it,idx) => idx===i ? {...it,quantity:e.target.value} : it)}))}
+                           style={{width:70}} />
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
+          <div className="modal-footer">
+            <button className="btn btn-ghost" onClick={() => setModal(null)}>Cancel</button>
+            <button className="btn btn-primary" onClick={createReturn} disabled={!saleData}>Submit Return</button>
+          </div>
+        </Modal>
+      )}
+
+      {viewRet && (
+        <Modal title={`Return: ${viewRet.return_number}`} onClose={() => setViewRet(null)}>
+          <div className="modal-body">
+            <div className="form-row">
+              <div><span className="text-muted">Status:</span> <Badge status={viewRet.status} /></div>
+              <div><span className="text-muted">Refund Amount:</span> <strong>{fmt(viewRet.refund_amount)}</strong></div>
+            </div>
+            {viewRet.reason && <p className="mt-2"><span className="text-muted">Reason:</span> {viewRet.reason}</p>}
+            <div className="divider" />
+            <table><thead><tr><th>Book</th><th>Qty</th><th>Refund</th></tr></thead>
+              <tbody>{viewRet.items?.map(i => <tr key={i.id}><td>{i.book?.title}</td><td>{i.quantity}</td><td>{fmt(i.refund_amount)}</td></tr>)}</tbody>
+            </table>
+          </div>
+          <div className="modal-footer">
+            {viewRet.status === 'pending' && canApprove && (
+              <>
+                <button className="btn btn-success" onClick={() => processReturn(viewRet.id, 'approved')}>Approve & Refund</button>
+                <button className="btn btn-danger" onClick={() => processReturn(viewRet.id, 'rejected')}>Reject</button>
+              </>
+            )}
+            <button className="btn btn-ghost" onClick={() => setViewRet(null)}>Close</button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ── Reports ───────────────────────────────────────────────────────────────────
+function ReportsPage({ token }) {
+  const [lowStock, setLowStock] = useState([]);
+  const [genreData, setGenreData] = useState([]);
+  const chartRef = useRef(null);
+  const chartInst = useRef(null);
+
+  useEffect(() => {
+    api('GET', '/reports/low-stock', null, token).then(setLowStock);
+    api('GET', '/reports/revenue-by-genre', null, token).then(setGenreData);
+  }, []);
+
+  useEffect(() => {
+    if (!genreData.length || !chartRef.current) return;
+    if (chartInst.current) chartInst.current.destroy();
+    chartInst.current = new Chart(chartRef.current, {
+      type: 'doughnut',
+      data: {
+        labels: genreData.map(g => g.genre),
+        datasets: [{ data: genreData.map(g => g.revenue), backgroundColor: ['#4361ee','#2ec4b6','#ff9f1c','#e63946','#7b2d8b','#06d6a0'] }]
+      },
+      options: { plugins: { legend: { position: 'right' } } }
+    });
+  }, [genreData]);
+
+  return (
+    <div className="page">
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:20,marginBottom:20}}>
+        <div className="card">
+          <div className="card-header"><span className="card-title">📉 Low Stock Alert</span></div>
+          <div className="table-wrap">
+            <table>
+              <thead><tr><th>Book</th><th>Stock</th><th>Reorder Level</th></tr></thead>
+              <tbody>
+                {lowStock.map(b => (
+                  <tr key={b.id}>
+                    <td><strong>{b.title}</strong><br/><span className="text-muted">{b.author}</span></td>
+                    <td><span className="stock-low">{b.stock}</span></td>
+                    <td>{b.reorder_level}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!lowStock.length && <div className="empty-state" style={{padding:24}}><div>✅</div><p>All stock levels OK</p></div>}
+          </div>
+        </div>
+        <div className="card">
+          <div className="card-header"><span className="card-title">📊 Revenue by Genre</span></div>
+          <div className="card-body"><canvas ref={chartRef} /></div>
+        </div>
+      </div>
+      <div className="card">
+        <div className="card-header"><span className="card-title">Genre Breakdown</span></div>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Genre</th><th>Units Sold</th><th>Revenue</th></tr></thead>
+            <tbody>{genreData.map((g,i) => <tr key={i}><td>{g.genre}</td><td>{g.units}</td><td><strong>{fmt(g.revenue)}</strong></td></tr>)}</tbody>
+          </table>
+          {!genreData.length && <div className="empty-state"><p>No sales data yet</p></div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Users (Admin) ─────────────────────────────────────────────────────────────
+function UsersPage({ token }) {
+  const [users, setUsers] = useState([]);
+  const [modal, setModal] = useState(null);
+  const [form, setForm] = useState({});
+  const [err, setErr] = useState('');
+
+  const load = () => api('GET', '/auth/users', null, token).then(setUsers);
+  useEffect(load, []);
+
+  async function save() {
+    setErr('');
+    try {
+      if (!form.id) await api('POST', '/auth/users', form, token);
+      else await api('PUT', `/auth/users/${form.id}`, form, token);
+      setModal(null); load();
+    } catch(e) { setErr(e.message); }
+  }
+
+  return (
+    <div className="page">
+      <div className="card">
+        <div className="card-header">
+          <span className="card-title">👤 System Users ({users.length})</span>
+          <button className="btn btn-primary btn-sm" onClick={() => { setForm({}); setModal(true); }}>+ Add User</button>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead><tr><th>Username</th><th>Full Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              {users.map(u => (
+                <tr key={u.id}>
+                  <td><strong>{u.username}</strong></td>
+                  <td>{u.full_name || '—'}</td>
+                  <td>{u.email}</td>
+                  <td><Badge status={u.role} /></td>
+                  <td><Badge status={u.is_active ? 'approved' : 'rejected'} /></td>
+                  <td><button className="btn btn-outline btn-sm" onClick={() => { setForm({...u, password:''}); setModal(true); }}>Edit</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {modal && (
+        <Modal title={form.id ? 'Edit User' : 'Add User'} onClose={() => setModal(null)}>
+          <div className="modal-body">
+            {err && <div className="alert alert-danger">{err}</div>}
+            <div className="form-row">
+              <div className="form-group"><label>Username {!form.id && '*'}</label><input value={form.username||''} disabled={!!form.id} onChange={e => setForm(p=>({...p,username:e.target.value}))} /></div>
+              <div className="form-group"><label>Full Name</label><input value={form.full_name||''} onChange={e => setForm(p=>({...p,full_name:e.target.value}))} /></div>
+            </div>
+            <div className="form-row">
+              <div className="form-group"><label>Email {!form.id && '*'}</label><input value={form.email||''} onChange={e => setForm(p=>({...p,email:e.target.value}))} /></div>
+              <div className="form-group"><label>Role</label>
+                <select value={form.role||'cashier'} onChange={e => setForm(p=>({...p,role:e.target.value}))}>
+                  <option value="cashier">Cashier</option><option value="manager">Manager</option><option value="admin">Admin</option>
+                </select>
+              </div>
+            </div>
+            <div className="form-group"><label>{form.id ? 'New Password (leave blank to keep)' : 'Password *'}</label>
+              <input type="password" value={form.password||''} onChange={e => setForm(p=>({...p,password:e.target.value}))} /></div>
+            {form.id && (
+              <div className="form-group"><label>Active</label>
+                <select value={form.is_active ? 'true' : 'false'} onChange={e => setForm(p=>({...p,is_active:e.target.value==='true'}))}>
+                  <option value="true">Active</option><option value="false">Inactive</option>
+                </select>
+              </div>
+            )}
+          </div>
+          <div className="modal-footer">
+            <button className="btn btn-ghost" onClick={() => setModal(null)}>Cancel</button>
+            <button className="btn btn-primary" onClick={save}>Save</button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+// ── App Shell ─────────────────────────────────────────────────────────────────
+const PAGES = [
+  { id: 'dashboard', label: 'Dashboard', icon: '📊', roles: ['admin','manager','cashier'] },
+  { id: 'billing', label: 'Point of Sale', icon: '🛒', roles: ['admin','manager','cashier'] },
+  { id: 'sales', label: 'Sales History', icon: '🧾', roles: ['admin','manager','cashier'] },
+  { id: 'books', label: 'Inventory', icon: '📚', roles: ['admin','manager','cashier'] },
+  { id: 'customers', label: 'Customers', icon: '👥', roles: ['admin','manager','cashier'] },
+  { id: 'vendors', label: 'Vendors', icon: '🏭', roles: ['admin','manager'] },
+  { id: 'purchase-orders', label: 'Purchase Orders', icon: '📋', roles: ['admin','manager','cashier'] },
+  { id: 'returns', label: 'Returns', icon: '↩️', roles: ['admin','manager','cashier'] },
+  { id: 'reports', label: 'Reports', icon: '📈', roles: ['admin','manager'] },
+  { id: 'users', label: 'Users', icon: '👤', roles: ['admin'] },
+];
+
+const PAGE_TITLES = Object.fromEntries(PAGES.map(p => [p.id, p.label]));
+
+function App() {
+  const [auth, setAuth] = useState(() => {
+    try { return JSON.parse(sessionStorage.getItem('bookstore_auth') || 'null'); } catch { return null; }
+  });
+  const [page, setPage] = useState('dashboard');
+
+  function handleLogin(data) {
+    sessionStorage.setItem('bookstore_auth', JSON.stringify(data));
+    setAuth(data);
+  }
+
+  function logout() {
+    sessionStorage.removeItem('bookstore_auth');
+    setAuth(null);
+  }
+
+  if (!auth) return <LoginPage onLogin={handleLogin} />;
+
+  const role = auth.user.role;
+  const token = auth.access_token;
+  const visiblePages = PAGES.filter(p => p.roles.includes(role));
+
+  const renderPage = () => {
+    switch (page) {
+      case 'dashboard': return <Dashboard token={token} />;
+      case 'billing': return <BillingPage token={token} />;
+      case 'sales': return <SalesPage token={token} />;
+      case 'books': return <BooksPage token={token} role={role} />;
+      case 'customers': return <CustomersPage token={token} />;
+      case 'vendors': return <VendorsPage token={token} role={role} />;
+      case 'purchase-orders': return <PurchaseOrdersPage token={token} role={role} />;
+      case 'returns': return <ReturnsPage token={token} role={role} />;
+      case 'reports': return <ReportsPage token={token} />;
+      case 'users': return <UsersPage token={token} />;
+      default: return null;
+    }
+  };
+
+  return (
+    <div className="layout">
+      <aside className="sidebar">
+        <div className="sidebar-brand">📚 Bookstore ERP</div>
+        <nav className="sidebar-nav">
+          {visiblePages.map(p => (
+            <div key={p.id} className={`nav-item ${page === p.id ? 'active' : ''}`} onClick={() => setPage(p.id)}>
+              <span className="icon">{p.icon}</span>
+              <span>{p.label}</span>
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-footer">
+          <div style={{marginBottom:4}}>{auth.user.full_name || auth.user.username}</div>
+          <div><Badge status={role} /></div>
+        </div>
+      </aside>
+      <main className="main">
+        <div className="topbar">
+          <span className="topbar-title">{PAGE_TITLES[page]}</span>
+          <div className="topbar-user">
+            <div className="avatar">{(auth.user.full_name || auth.user.username || '?')[0].toUpperCase()}</div>
+            <button className="btn btn-ghost btn-sm" onClick={logout}>Sign Out</button>
+          </div>
+        </div>
+        {renderPage()}
+      </main>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
